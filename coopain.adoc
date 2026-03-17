@@ -1,0 +1,257 @@
+= Document de révision
+:toc:
+:toc-title: Table des matières
+:sectnums:
+:source-highlighter: highlight.js
+
+== Mission 1
+
+=== 1.1 — Lot le plus ancien
+
+Lot le plus ancien avec stock du taureau demandé et type paillette.
+
+=== 1.2 — Détail des champs
+
+[cols="1,2,2", options="header"]
+|===
+| Champ | Source | Transformation
+
+| Date de collecte
+| `lot.date`
+| Oui — extraire les 2 derniers chiffres de l'année + calculer le numéro du jour dans l'année
+
+| N° d'agrément du CCS
+| Numéro attribué à Coopain
+| —
+
+| N° national d'identification du taureau
+| `taureau.id`
+| Non
+
+| Code à barres
+| `taureau.numeroIE`, `lot.date`, `lot.numero`
+| Oui
+
+| N° IE du taureau
+| `taureau.numeroIE`
+| Non
+
+| Quantième date de collecte
+| `lot.date`
+| Oui — calculer la différence en jours entre le 01/01/2002 et la date
+
+| Numéro de lot de prélèvement
+| `lot.numero`
+| Non
+
+| Code de la race
+| `taureau.codeRace`
+| Non
+
+| Nom du taureau
+| `taureau.nom`
+| Non
+|===
+
+=== 1.3 — Requête : prix par type de paillette
+
+[source,sql]
+----
+SELECT TypePaillette.libelle, Tarif.prixPaillette
+FROM TypePaillette
+INNER JOIN Tarif ON TypePaillette.id = Tarif.idTypePaillette
+WHERE Tarif.idNationalTaureau = 'FR0103015562';
+----
+
+=== 1.4 — Requête : stock total par taureau
+
+[source,sql]
+----
+SELECT Taureau.idNational, Taureau.nom, SUM(Lot.stockRestant) AS stockTotal
+FROM Taureau
+INNER JOIN Lot ON Taureau.idNational = Lot.idNationalTaureau
+GROUP BY Taureau.idNational, Taureau.nom
+ORDER BY stockTotal ASC;
+----
+
+=== 1.5 — Modèle relationnel
+
+----
+Vache (idNationalVache, nom, idAdherent)
+Secteur (idSecteur, nom, description)
+Adherent (idAdherent, nom, idSecteur)
+Inseminateur (idInseminateur, numLicence, nom...)
+Vehicule (immatriculation, marque, modele, dateAchat)
+UtiliserVehicule (idInseminateur, immatriculation)
+Demande (idDemande, dateDemande, dateHeureInsemination, tempAmbiante, compteRendu,
+         idAdherent, idVache, idNationalTaureau, idTypePaillette, idLot, idInseminateur)
+----
+
+NOTE: La table `UtiliserVehicule` est nécessaire car un véhicule peut être partagé entre plusieurs inséminateurs.
+
+== Mission 2
+
+=== 2.1 — Cas d'exception : date invalide
+
+La date saisie est supérieure à la date du jour : le système en informe l'utilisateur et retourne à l'étape 4.
+
+=== 2.2 — Classe SQLite `MobiDb`
+
+[source,java]
+----
+package com.mobisemin.projet.sqliteMobiDb;
+import android.content.ContentValues;
+// ... imports ...
+
+public class MobiDb extends SQLiteOpenHelper {
+    private static final android.content.Context context = null;
+
+    // Constructeur
+    public MobiDb(Context context, String name, SQLiteDatabase.CursorFactory factory, int version) {
+        super(context, name, factory, version);
+    }
+
+    // Méthode pour créer les tables inseminateur, vehicule et histoKm
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        String strReq = "CREATE TABLE inseminateur("
+            + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            + "nom TEXT, prenom TEXT)";
+        db.execSQL(strReq);
+
+        strReq = "CREATE TABLE vehicule("
+            + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            + "immat TEXT, marque TEXT, modele TEXT, dateAchat TEXT)";
+        db.execSQL(strReq);
+
+        strReq = "CREATE TABLE histoKm("
+            + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            + "date TEXT, kmDebut INTEGER, kmFin INTEGER, "
+            + "idInsemin INTEGER, idVehicule INTEGER, "
+            + "FOREIGN KEY(idInsemin) REFERENCES inseminateur(id), "
+            + "FOREIGN KEY(idVehicule) REFERENCES vehicule(id))";
+        db.execSQL(strReq);
+    }
+}
+----
+
+=== 2.3 — Sécurité : confidentialité et intégrité
+
+* Mettre en place un *MDM* (Mobile Device Management) pour permettre l'effacement des données à distance (_remote wipe_) en cas de vol.
+* Utiliser une solution de *chiffrement de la base de données locale* (ex. SQLCipher) pour la rendre illisible sans la clé.
+
+=== 2.4 — Sécurité : mots de passe
+
+CAUTION: Stocker ou transmettre un mot de passe en clair représente un *risque critique* d'interception.
+
+* *Hacher* les mots de passe dans la base de données.
+* Utiliser le protocole *HTTPS* pour chiffrer la transmission réseau.
+
+== Mission 3
+
+=== 3.1 — Questions sur la conception objet
+
+==== 3.1.1 — Hétérogénéité des méthodes
+
+Toutes les méthodes n'ont pas les mêmes paramètres ni le même nombre de paramètres.
+
+==== 3.1.2 — Méthode `getCoordGPS()`
+
+[source,java]
+----
+public String getCoordGPS() {
+    return this.latitude + " " + this.longitude;
+}
+----
+
+==== 3.1.3 — Méthode `getAdherents()`
+
+[source,java]
+----
+public ArrayList<Adherent> getAdherents() {
+    ArrayList<Adherent> listeAdherents = new ArrayList<>();
+    for (Visite v : laTournee.getLesVisites()) {
+        Adherent a = v.getLeAdherent();
+        if (!listeAdherents.contains(a)) {
+            listeAdherents.add(a);
+        }
+    }
+    return listeAdherents;
+}
+----
+
+==== 3.1.4 — Méthode `montantAFacturer()`
+
+[source,java]
+----
+public float montantAFacturer() {
+    float total = 0;
+    for (PrestationVisite pv : lesPrestationsVisite) {
+        total += pv.getNombreActes() * pv.getLeTypePrestation().getPrixForfaitaire();
+    }
+    return total;
+}
+----
+
+=== 3.2 — Classe de test `GestionTourneeTest`
+
+[source,java]
+----
+public class GestionTourneeTest {
+    private Inseminateur ins1;
+    private Adherent adh1, adh2;
+    private Visite v1, v2;
+    private TypePrestation tp1, tp2;
+    private Tournee t1;
+    private GestionTournee gt;
+
+    @Before
+    public void setUp() throws Exception {
+        tp1 = new TypePrestation("Insémination", 100);
+        tp2 = new TypePrestation("Echographie", 10);
+        ins1 = new Inseminateur("Petit", "Ferdinand", "0600000100");
+        adh1 = new Adherent("Duboeuf", "Georges", "0600000020", "48.5331", "7.72");
+        adh2 = new Adherent("Cow", "Marguerite", "0600000003", "48.5833", "7.75");
+
+        t1 = new Tournee(new SimpleDateFormat("dd-MM-yyyy").parse("06-05-2020"), ins1);
+        gt = new GestionTournee(t1);
+
+        v1 = new Visite(adh1, "09:00");
+        v1.ajouterPrestationVisite(tp1, 3);
+        v1.ajouterPrestationVisite(tp2, 1);
+
+        v2 = new Visite(adh2, "10:30");
+        v2.ajouterPrestationVisite(tp1, 1);
+    }
+
+    @Test
+    public void testCATournee() {
+        assertEquals(0.0, gt.CATournee(), 0);
+
+        gt.ajouterVisite(v1);
+        assertEquals(310.0, gt.CATournee(), 0);
+
+        gt.ajouterVisite(v2);
+        assertEquals(410.0, gt.CATournee(), 0);
+    }
+}
+----
+
+=== 3.3 — Attaque MIM (_Man-in-the-Middle_)
+
+Un pirate peut intercepter le mot de passe via un réseau Wi-Fi non sécurisé.
+
+*Solution :* utiliser le protocole *HTTPS* pour chiffrer toutes les communications réseau.
+
+== Compléments
+
+. Chaque paillette comporte un code-barres et des informations standardisées (date, taureau, lot, centre) assurant une traçabilité rigoureuse.
+. SQLite est un moteur léger intégré à Android permettant à l'application de stocker des données et de fonctionner hors connexion.
+. En cas de vol, un accès au fichier local pourrait exposer des données confidentielles ou corrompre les tournées, ce qui polluerait la base centrale.
+. Un mot de passe en clair est lisible par quiconque accède à la BDD ; il doit être transformé en empreinte irréversible (*hachage*).
+. Dans une attaque MIM, un pirate s'intercale sur le réseau pour intercepter ou modifier les échanges entre le smartphone et le serveur — d'où le chiffrement *HTTPS*.
+. L'ORM *Hibernate* traduit automatiquement les tables SQL en objets Java, accélérant le développement et facilitant l'évolution du modèle.
+. La *surcharge* permet deux méthodes `CATournee()` : sans paramètre pour le total global, avec un `TypePrestation` pour le total d'un acte spécifique.
+. `@BeforeEach` indique à JUnit d'exécuter un bloc de code avant chaque test afin de remettre l'environnement à zéro (ex. recréer des tournées vierges).
+. Ce test vérifie que si l'inséminateur saisit 0 acte, le logiciel ne plante pas et le chiffre d'affaires reste correct.
+. Dans cette application, JavaFX récupère les données *directement* depuis MySQL via Hibernate — il n'y a pas d'`ApiService`.
