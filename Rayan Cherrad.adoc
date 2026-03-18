@@ -1,0 +1,134 @@
+= Correction Personnalisée - TP Étude de Cas Coopain
+:author: Correction pour M. Rayan Cherrad
+:toc: left
+:toc-title: Sommaire
+:icons: font
+
+Bonjour M. Cherrad.
+
+Le travail fourni sur l'étude de cas Coopain est d'un bon niveau. Les implémentations en SQL, la modélisation, le code Java ainsi que les analyses en cybersécurité sont justes et concises.
+
+**Rappel impératif :** L'intégralité de ces réponses écrites, ainsi que le prototype JavaFX développé lors des missions 4 et 5, devront faire l'objet d'une validation orale stricte avec M. Robert. Cette étape est indispensable pour confirmer votre maîtrise technique des concepts et valider définitivement vos acquis.
+
+Voici le détail factuel de la correction.
+
+---
+
+== Mission 1 : Gestion des demandes d'insémination
+
+=== Question 1.1 — Règle de gestion
+**Votre réponse :** Lot le plus ancien avec stock du taureau demandé et type paillette.
+
+[NOTE]
+.Évaluation - Validé
+====
+La déduction est correcte (règle du Premier Entré, Premier Sort - FIFO). Il est bien pris en compte la condition de stock disponible.
+====
+
+=== Question 1.2 — Provenance des informations
+**Votre réponse :** Tableau listant les sources et transformations (date de collecte, N° d'agrément, code à barres, etc.).
+
+[NOTE]
+.Évaluation - Conforme
+====
+Le dictionnaire des données est bien maîtrisé. Les transformations requises (quantième, extraction de la date) sont correctement identifiées. Une légère imprécision sur l'identifiant du taureau (`taureau.id` au lieu de `taureau.idNational`) mais l'intention logique est exacte.
+====
+
+=== Questions 1.3 et 1.4 — Requêtes SQL (Tarifs et Stocks)
+**Votre réponse :** Deux requêtes SQL utilisant `INNER JOIN` et des fonctions d'agrégation (`SUM`).
+
+[NOTE]
+.Évaluation - Validé
+====
+Les syntaxes SQL sont parfaites. Le regroupement (`GROUP BY`) et le tri (`ORDER BY`) de la question 1.4 sont correctement appliqués.
+====
+
+=== Question 1.5 — Modèle relationnel
+**Votre réponse :** Schéma textuel listant `Vache`, `Secteur`, `Adherent`, `Inseminateur`, `Vehicule`, `UtiliserVehicule`, et `Demande`.
+
+[NOTE]
+.Évaluation - Validé
+====
+La modélisation est complète. Vous avez bien identifié le besoin de la table de liaison `UtiliserVehicule` (un véhicule pouvant être partagé) et les clés étrangères nécessaires pour la table `Demande`.
+====
+
+== Mission 2 : Nouvelles fonctionnalités (MobiSemin)
+
+=== Question 2.1 — Scénarios d'erreur
+**Votre réponse :** Cas où la date saisie est supérieure à la date du jour.
+
+[NOTE]
+.Évaluation - Conforme
+====
+Ce scénario alternatif d'erreur métier est valide et la réaction du système est cohérente.
+====
+
+=== Question 2.2 — Base de données SQLite (`onCreate`)
+**Votre réponse :** Code Java exécutant les `CREATE TABLE` pour `inseminateur`, `vehicule` et `histoKm`.
+
+[NOTE]
+.Évaluation - Validé
+====
+Les instructions SQL sont exactes. La définition des clés primaires (`AUTOINCREMENT`) et des clés étrangères dans `histoKm` respecte la syntaxe SQLite attendue sous Android.
+====
+
+=== Questions 2.3 et 2.4 — Cybersécurité (DICP et OWASP)
+**Votre réponse :** Proposition d'un MDM, de SQLCipher, du hachage des mots de passe et du protocole HTTPS.
+
+[NOTE]
+.Évaluation - Très satisfaisant
+====
+L'analyse des risques est factuelle. Les solutions de remédiation proposées (effacement à distance, chiffrement local, hachage, chiffrement de transit) sont exactement les standards professionnels exigés pour la mobilité.
+====
+
+== Mission 3 : Gestion des tournées des inséminateurs
+
+=== Question 3.1 — Programmation Orientée Objet
+**Vos réponses :** Surcharge identifiée, méthodes `getCoordGPS`, `getAdherents` et `montantAFacturer`.
+
+[NOTE]
+.Évaluation - Validé
+====
+* **Surcharge :** La définition est correcte.
+* **Algorithmique :** Les boucles de parcours et l'utilisation de `!listeAdherents.contains(a)` pour éviter les doublons sont bien implémentées. A reproduire en Edc BTS
+* **Navigation inter-classes :** L'appel en chaîne `pv.getLeTypePrestation().getPrixForfaitaire()` démontre une bonne compréhension de l'association d'objets.
+====
+
+=== Question 3.2 — Tests unitaires (JUnit)
+**Votre réponse :** Implémentation de `GestionTourneeTest` avec l'initialisation (`@Before`) et les assertions (`assertEquals`).
+
+[NOTE]
+.Évaluation - Conforme
+====
+Le scénario de test respecte les exigences. Les calculs attendus (0.0, 310.0, 410.0) sont mathématiquement justes et vérifiés.
+====
+
+=== Question 3.3 — Attaque Man-in-the-Middle
+**Votre réponse :** Interception via Wi-Fi non sécurisé, contrée par HTTPS.
+
+[NOTE]
+.Évaluation - Validé
+====
+Le mécanisme de l'attaque et la parade cryptographique sont bien identifiés.
+====
+
+
+== Questions de synthèse (Compléments)
+
+**Votre réponse :** Liste de 10 points résumant les concepts du TP (Traçabilité, SQLite, Hachage, ORM Hibernate, Surcharge, `@BeforeEach`, test aux limites, etc.).
+
+[NOTE]
+.Évaluation - Très satisfaisant
+====
+L'ensemble des concepts théoriques est défini de manière claire, concise et exacte. La justification de l'utilisation d'un ORM (Hibernate) pour faciliter la traduction relationnelle/objet est particulièrement bien résumée.
+====
+
+== Conclusion
+
+Note estimée : **17 / 20**
+
+Le travail rendu sur ce document est rigoureux. L'implémentation Java et les requêtes SQL sont sans erreur.
+
+Pour valider définitivement cette note, vous devez :
+- Présenter plus tôt le fonctionnement de votre prototype (JavaFX / Hibernate) pour les missions 4 et 5 ainsi que les tests unitaires
+- Contacter M. Robert pour passer l'entretien oral obligatoire sur ce rendu.
